@@ -10,7 +10,10 @@ const CONFIG=Object.freeze({
  suiteCents:2500,
  // Suite complète payée à l'année, en centimes par an (en plus de la formule mensuelle).
  suiteYearCents:28500,
- singleCents:1000,
+ // Logiciel à l'unité : prix d'un logiciel seul, puis prix par logiciel en lot (à partir de bundleMin logiciels pris ensemble).
+ singleCents:700,
+ bundleCents:500,
+ bundleMin:2,
  // Mention affichée sous les prix (TTC / HT, TVA…). À compléter avant l'ouverture des ventes.
  taxNote:'',
  // false : boutons « Bientôt disponible ». true + checkoutUrls : boutons actifs vers le paiement.
@@ -27,7 +30,9 @@ const CONFIG=Object.freeze({
 const fail=message=>{throw Error(message)};
 function validate(config){
  if(!config||typeof config!=='object')fail('Configuration des offres invalide.');
- for(const key of ['suiteCents','suiteYearCents','singleCents'])if(!Number.isSafeInteger(config[key])||config[key]<1||config[key]>10000000)fail('Prix invalide : '+key+'.');
+ if(!Number.isSafeInteger(config.bundleMin)||config.bundleMin<2||config.bundleMin>50)fail('Taille de lot invalide.');
+ for(const key of ['suiteCents','suiteYearCents','singleCents','bundleCents'])if(!Number.isSafeInteger(config[key])||config[key]<1||config[key]>10000000)fail('Prix invalide : '+key+'.');
+ if(config.bundleCents>config.singleCents)fail('Le prix en lot ne peut pas dépasser le prix à l’unité.');
  if(!Array.isArray(config.software)||!config.software.length||config.software.length>200)fail('Liste de logiciels invalide.');
  const ids=new Set();
  for(const item of config.software){
@@ -42,18 +47,21 @@ function euros(cents){
  const whole=Math.floor(cents/100),rest=cents%100,grouped=String(whole).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
  return grouped+(rest?','+String(rest).padStart(2,'0'):'')+' €';
 }
+// Prix par logiciel selon le nombre pris ensemble : prix à l'unité, ou prix en lot à partir de bundleMin.
+function unitCents(count,config=CONFIG){if(!Number.isSafeInteger(count)||count<1)fail('Nombre de logiciels invalide.');return count>=config.bundleMin?config.bundleCents:config.singleCents}
+function singlesTotal(count,config=CONFIG){return count<1?0:count*unitCents(count,config)}
 // Comparaison pour une sélection de logiciels : prix à l'unité, prix de la suite, formule la moins chère.
 function quote(selectedIds,config=CONFIG){
  validate(config);
  if(!Array.isArray(selectedIds))fail('Sélection invalide.');
  const known=new Set(config.software.map(s=>s.id)),selected=[...new Set(selectedIds)].filter(id=>known.has(id));
- const singlesCents=selected.length*config.singleCents,suiteCents=config.suiteCents;
+ const singlesCents=singlesTotal(selected.length,config),suiteCents=config.suiteCents;
  const best=selected.length===0?null:singlesCents<=suiteCents?'single':'suite';
- return {count:selected.length,selected,singlesCents,suiteCents,best,
+ return {count:selected.length,selected,singlesCents,unitCents:selected.length?unitCents(selected.length,config):0,suiteCents,best,
   savingCents:best==='suite'?singlesCents-suiteCents:best==='single'?suiteCents-singlesCents:0};
 }
 // Nombre de logiciels à partir duquel la suite coûte moins cher que l'achat à l'unité.
-function breakEven(config=CONFIG){validate(config);return Math.floor(config.suiteCents/config.singleCents)+1}
+function breakEven(config=CONFIG){validate(config);for(let n=1;n<=10000;n++)if(singlesTotal(n,config)>config.suiteCents)return n;return Infinity}
 // Formule annuelle de la suite : économie sur 12 mensualités et équivalent mensuel (arrondi au centime).
 function yearly(config=CONFIG){validate(config);return {cents:config.suiteYearCents,savingCents:Math.max(0,config.suiteCents*12-config.suiteYearCents),monthlyCents:Math.round(config.suiteYearCents/12)}}
 // Adresse de paiement d'une formule ; '' tant que les ventes ne sont pas ouvertes ou que l'adresse n'est pas en https.
@@ -63,5 +71,5 @@ function checkoutUrl(plan,config=CONFIG){
  return /^https:\/\/[^\s"'<>]+$/.test(url)?url:'';
 }
 validate(CONFIG);
-const api={CONFIG,validate,euros,quote,breakEven,yearly,checkoutUrl};root.WarLikeOffers=api;if(typeof module!=='undefined')module.exports=api;
+const api={CONFIG,validate,euros,unitCents,singlesTotal,quote,breakEven,yearly,checkoutUrl};root.WarLikeOffers=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

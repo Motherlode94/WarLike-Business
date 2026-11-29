@@ -8,11 +8,14 @@ test('month arithmetic keeps the billing day and clamps short months',()=>{
  assert.equal(M.addMonths('2026-12-15',0),'2026-12-15');assert.equal(M.addDays('2026-12-31',1),'2027-01-01');assert.equal(M.addDays('2027-03-01',-1),'2027-02-28');
  assert.throws(()=>M.addMonths('2026-02-30',1));assert.throws(()=>M.addMonths('2026-11-05',-1));
 });
-test('monthly amount: 25 € for the suite, 10 € per chosen software, prices frozen at subscription time',()=>{
+test('monthly amount: 25 € for the suite, 7 € for one software, 5 € each in a bundle, prices frozen at subscription time',()=>{
  const d=fresh();
  const suite=M.createSubscription(d,{client:'c1',plan:'suite',startDate:'2026-11-05',unitCents:O.CONFIG.suiteCents});
- const two=M.createSubscription(d,{client:'c2',plan:'single',software:soft('engine','studio'),startDate:'2026-11-20',unitCents:O.CONFIG.singleCents});
- assert.equal(M.subscriptionCents(suite),2500);assert.equal(M.subscriptionCents(two),2000);assert.equal(M.mrr(d),4500);
+ const two=M.createSubscription(d,{client:'c2',plan:'single',software:soft('engine','studio'),startDate:'2026-11-20',unitCents:O.unitCents(2)});
+ assert.equal(M.subscriptionCents(suite),2500);assert.equal(M.subscriptionCents(two),1000);assert.equal(M.mrr(d),3500);
+ const alone=M.createSubscription(fresh(),{client:'c1',plan:'single',software:soft('pdf'),startDate:'2026-11-20',unitCents:O.unitCents(1)});assert.equal(M.subscriptionCents(alone),700);
+ // A subscription created at the former 10 € price keeps it.
+ const old=M.createSubscription(fresh(),{client:'c1',plan:'single',software:soft('pdf','engine'),startDate:'2026-11-01',unitCents:1000});assert.equal(M.subscriptionCents(old),2000);
  assert.deepEqual(suite.software,[]);assert.equal(suite.status,'actif');assert.equal(suite.billedCount,0);
  assert.notEqual(suite.id,two.id);M.normalize(JSON.parse(JSON.stringify(d)));
 });

@@ -5,3 +5,5 @@ body{font-size:16px}.small,.table th,.footer{font-size:14px}.pill{font-size:14px
 .software-pick{border:1px solid #2a364d;border-radius:10px;padding:10px 12px;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px}.software-pick legend{padding:0 6px;color:#9aa9c0}.software-pick label{display:flex;gap:8px;align-items:center;padding:4px 0}.software-pick input{width:18px;height:18px;accent-color:#7958e8}
 .software-pick[hidden]{display:none}
 .field textarea{width:100%;font:inherit;resize:vertical}
+.bar-cell{width:45%;min-width:90px}.bar{display:block;height:12px;min-width:2px;border-radius:6px;background:#7958e8}
+.quote-extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px;margin-top:10px}.pill-warn{background:#5a3a1c;color:#ffd9a8}
