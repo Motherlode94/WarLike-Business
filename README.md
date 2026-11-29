@@ -47,6 +47,12 @@ La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
 - **Devis** : un brouillon se modifie (client et lignes, la référence ne change pas) ; tout devis se duplique en nouveau brouillon ; un devis non facturé se supprime. Un devis envoyé, accepté ou facturé ne se modifie plus.
 - **Règlements** : « Corriger un règlement » retire une ligne saisie par erreur et recalcule le solde. Ce n’est pas un remboursement.
 - **Exports** : en plus des factures, les abonnements s’exportent en CSV.
+- **Remise** : montant fixe HT sur un devis, strictement inférieur au total des lignes ; reprise sur la facture, les règlements suivent le total remisé.
+- **Validité et note** : un devis a une date « valable jusqu’au » (30 jours par défaut) et devient « expiré » ensuite s’il n’est ni facturé ni refusé ; une note libre s’imprime sur le devis et sur la facture.
+- **Solder** : un clic enregistre un règlement du solde restant à la date du jour.
+- **Fiche client** : facturé, encaissé, reste dû, retards, devis en cours, abonnements et derniers documents d’un client.
+- **Meilleurs clients** : classement par montant encaissé sur la Vue générale.
+- **Abonnements** : recherche par client ou formule, filtre actif / résilié / à facturer.
 
 ## Exécuter et vérifier
 
@@ -58,7 +64,7 @@ node --check app.js
 node --check model.js
 node --check offers.js
 node --check tarifs.js
-node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs
+node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 

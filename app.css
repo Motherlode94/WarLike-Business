@@ -6,3 +6,4 @@ body{font-size:16px}.small,.table th,.footer{font-size:14px}.pill{font-size:14px
 .software-pick[hidden]{display:none}
 .field textarea{width:100%;font:inherit;resize:vertical}
 .bar-cell{width:45%;min-width:90px}.bar{display:block;height:12px;min-width:2px;border-radius:6px;background:#7958e8}
+.quote-extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px;margin-top:10px}.pill-warn{background:#5a3a1c;color:#ffd9a8}
