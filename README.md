@@ -30,11 +30,11 @@ Tout se règle dans `CONFIG`, en tête de `offers.js` : prix en centimes, liste 
 
 La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
 
-- un abonnement par client : **Suite complète** (25 € par mois) ou **Logiciel à l’unité** (10 € par mois et par logiciel coché) ; le prix est figé à la création ;
-- une échéance par mois, au jour du début (ramené au dernier jour pour les mois plus courts) ;
+- un abonnement par client : **Suite complète** (25 € par mois), **Suite complète · annuelle** (285 € par an) ou **Logiciel à l’unité** (10 € par mois et par logiciel coché) ; le prix est figé à la création ;
+- une échéance par mois, ou par an pour la formule annuelle, au jour du début (ramené au dernier jour pour les mois plus courts) ;
 - **Facturer** crée, pour chaque échéance arrivée, un devis accepté et sa facture (échéance de paiement à 15 jours), visibles dans Devis et Factures ; un mois n’est jamais facturé deux fois ;
 - **Résilier** arrête les échéances après la date de fin ; un abonnement jamais facturé peut être supprimé ;
-- le tableau de bord affiche les abonnés actifs, le revenu mensuel récurrent et les échéances à facturer.
+- le tableau de bord affiche les abonnés actifs, le revenu mensuel récurrent (un abonnement annuel y compte pour un douzième, soit 23,75 €) et les échéances à facturer.
 
 **Rien n’est prélevé** : les règlements se saisissent à la main comme pour les autres factures, et les montants restent HT. Les abonnements sont enregistrés dans le même stockage local et la même sauvegarde JSON (champ `subscriptions`) ; une sauvegarde plus ancienne, sans ce champ, se charge sans changement.
 
