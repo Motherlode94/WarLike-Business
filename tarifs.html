@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d18"><meta name="description" content="WarLike · Offres et tarifs : la suite complète en abonnement, ou chaque logiciel à l’unité"><title>Offres et tarifs · WarLike</title><link rel="stylesheet" href="./app.css"><link rel="stylesheet" href="./tarifs.css"></head>
+<body data-warlike-app="warlike-business">
+<a class="skip" href="#offres">Aller au contenu</a>
+<header class="offers-top"><a class="brand" href="./index.html">WARLIKE <span>BUSINESS</span></a><a class="secondary offers-back" href="./index.html">Retour à l’application</a></header>
+<main class="offers-main" id="offres" tabindex="-1">
+ <p class="muted small">WARLIKE / OFFRES</p>
+ <h1>Offres et tarifs</h1>
+ <p class="offers-lead">Toute la suite WarLike avec un seul abonnement, ou seulement les logiciels dont tu as besoin.</p>
+ <p class="notice" id="sales-status" role="status"></p>
+ <section class="offers-plans" aria-label="Formules">
+  <article class="panel plan plan-suite" id="plan-suite">
+   <span class="pill">Tout inclus</span>
+   <h2>Suite complète</h2>
+   <p class="plan-price"><strong id="suite-price"></strong> <span class="muted">/ <span data-period></span></span></p>
+   <p>Accès à tous les logiciels WarLike de la liste ci-dessous.</p>
+   <ul id="suite-list" class="plan-list"></ul>
+   <a class="primary plan-action" id="suite-action" role="button"></a>
+  </article>
+  <article class="panel plan" id="plan-single">
+   <span class="pill">À la carte</span>
+   <h2>Logiciel à l’unité</h2>
+   <p class="plan-price"><strong id="single-price"></strong> <span class="muted">/ <span data-period></span> par logiciel</span></p>
+   <p>Un abonnement par logiciel : tu ne paies que ceux que tu utilises.</p>
+   <p class="muted" id="break-even"></p>
+   <a class="secondary plan-action" id="single-action" role="button"></a>
+  </article>
+ </section>
+ <section class="panel" aria-labelledby="compare-title">
+  <h2 id="compare-title">Quelle formule pour toi ?</h2>
+  <p class="muted">Coche les logiciels que tu veux utiliser : la page compare les deux formules.</p>
+  <fieldset class="software-grid" id="software"><legend class="skip-legend">Logiciels</legend></fieldset>
+  <div class="compare" id="compare" role="status" aria-live="polite"></div>
+ </section>
+ <p class="muted small" id="tax-note"></p>
+ <footer class="footer">WarLike · Les prix s’entendent par mois · Cette page présente les offres, elle n’encaisse aucun paiement.</footer>
+</main>
+<script src="./offers.js" defer></script><script src="./tarifs.js" defer></script>
+<noscript><p class="notice">Suite complète : 25 € par mois. Logiciel à l’unité : 10 € par mois et par logiciel.</p></noscript>
+</body></html>
