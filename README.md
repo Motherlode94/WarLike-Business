@@ -19,7 +19,7 @@ Les données de l’ancienne démo sont migrées à la lecture sans changement d
 
 `tarifs.html` (lien « Offres et tarifs » dans le menu) présente les deux formules de la suite WarLike :
 
-- **Suite complète** : 25 € par mois, tous les logiciels.
+- **Suite complète** : 25 € par mois, ou 285 € par an (15 € d’économie sur l’année), tous les logiciels.
 - **Logiciel à l’unité** : 10 € par mois et par logiciel.
 
 La page compare les deux formules pour les logiciels cochés ; à partir de 3 logiciels, la suite revient moins cher. **Elle n’encaisse rien et ne bloque rien** : les boutons affichent « Bientôt disponible » tant que `salesOpen` vaut `false`.

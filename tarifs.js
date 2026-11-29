@@ -6,17 +6,20 @@ const make=(tag,className,text)=>{const el=document.createElement(tag);if(classN
 for(const el of document.querySelectorAll('[data-period]'))el.textContent=C.period;
 $('suite-price').textContent=O.euros(C.suiteCents);
 $('single-price').textContent=O.euros(C.singleCents);
+const Y=O.yearly();
+$('suite-year').textContent='ou '+O.euros(Y.cents)+' par an'+(Y.savingCents?' : '+O.euros(Y.savingCents)+' d’économie sur l’année, soit '+O.euros(Y.monthlyCents)+' par '+C.period+'.':'.');
 $('break-even').textContent='À partir de '+O.breakEven()+' logiciels, la suite complète revient moins cher.';
 $('tax-note').textContent=C.taxNote;$('tax-note').hidden=!C.taxNote;
 for(const item of C.software)$('suite-list').append(make('li','',item.name));
-const open=!!(O.checkoutUrl('suite')||O.checkoutUrl('single'));
+const open=!!(O.checkoutUrl('suite')||O.checkoutUrl('suiteYear')||O.checkoutUrl('single'));
 $('sales-status').textContent=open?'Les abonnements sont ouverts. Le paiement se fait sur une page sécurisée externe.':'Les abonnements ne sont pas encore ouverts : cette page présente les offres à venir, aucun paiement n’est possible pour le moment.';
 function action(id,plan,label){
  const el=$(id),url=O.checkoutUrl(plan);
  if(url){el.href=url;el.rel='noopener';el.textContent=label;el.removeAttribute('aria-disabled')}
- else{el.removeAttribute('href');el.setAttribute('aria-disabled','true');el.textContent='Bientôt disponible'}
+ else{el.removeAttribute('href');el.setAttribute('aria-disabled','true');el.textContent=id==='suite-year-action'?'À l’année · bientôt':id==='suite-action'?'Au mois · bientôt':'Bientôt disponible'}
 }
-action('suite-action','suite','S’abonner à la suite');
+action('suite-action','suite','S’abonner au mois');
+action('suite-year-action','suiteYear','S’abonner à l’année');
 action('single-action','single','Choisir un logiciel');
 // Comparateur.
 const chosen=new Set(),box=$('software'),compare=$('compare');
@@ -34,6 +37,7 @@ function render(){
   :q.savingCents===0?'Les deux formules coûtent le même prix : la suite complète inclut en plus tous les autres logiciels.'
   :'L’achat à l’unité te coûte '+O.euros(q.savingCents)+' de moins par '+C.period+' que la suite complète.';
  compare.append(make('p','compare-advice',advice));
+ if(q.best==='suite'&&Y.savingCents)compare.append(make('p','muted','À l’année, la suite revient à '+O.euros(Y.cents)+', soit '+O.euros(Y.monthlyCents)+' par '+C.period+'.'));
 }
 render();
 })();
