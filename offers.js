@@ -9,11 +9,13 @@ const CONFIG=Object.freeze({
  // Montants en centimes entiers, par mois.
  suiteCents:2500,
  // Suite complète payée à l'année, en centimes par an (en plus de la formule mensuelle).
- suiteYearCents:28500,
+ suiteYearCents:25000,
  // Logiciel à l'unité : prix d'un logiciel seul, puis prix par logiciel en lot (à partir de bundleMin logiciels pris ensemble).
  singleCents:700,
  bundleCents:500,
  bundleMin:2,
+ // Au-delà de bundleMax logiciels, seule la suite complète est proposée.
+ bundleMax:4,
  // Mention affichée sous les prix (TTC / HT, TVA…). À compléter avant l'ouverture des ventes.
  taxNote:'',
  // false : boutons « Bientôt disponible ». true + checkoutUrls : boutons actifs vers le paiement.
@@ -30,7 +32,7 @@ const CONFIG=Object.freeze({
 const fail=message=>{throw Error(message)};
 function validate(config){
  if(!config||typeof config!=='object')fail('Configuration des offres invalide.');
- if(!Number.isSafeInteger(config.bundleMin)||config.bundleMin<2||config.bundleMin>50)fail('Taille de lot invalide.');
+ if(!Number.isSafeInteger(config.bundleMin)||config.bundleMin<2||config.bundleMin>50||!Number.isSafeInteger(config.bundleMax)||config.bundleMax<config.bundleMin||config.bundleMax>50)fail('Taille de lot invalide.');
  for(const key of ['suiteCents','suiteYearCents','singleCents','bundleCents'])if(!Number.isSafeInteger(config[key])||config[key]<1||config[key]>10000000)fail('Prix invalide : '+key+'.');
  if(config.bundleCents>config.singleCents)fail('Le prix en lot ne peut pas dépasser le prix à l’unité.');
  if(!Array.isArray(config.software)||!config.software.length||config.software.length>200)fail('Liste de logiciels invalide.');
@@ -56,12 +58,14 @@ function quote(selectedIds,config=CONFIG){
  if(!Array.isArray(selectedIds))fail('Sélection invalide.');
  const known=new Set(config.software.map(s=>s.id)),selected=[...new Set(selectedIds)].filter(id=>known.has(id));
  const singlesCents=singlesTotal(selected.length,config),suiteCents=config.suiteCents;
- const best=selected.length===0?null:singlesCents<=suiteCents?'single':'suite';
- return {count:selected.length,selected,singlesCents,unitCents:selected.length?unitCents(selected.length,config):0,suiteCents,best,
-  savingCents:best==='suite'?singlesCents-suiteCents:best==='single'?suiteCents-singlesCents:0};
+ // Au-delà de bundleMax, le lot n'est plus vendu : la suite est la seule formule.
+ const lotAvailable=selected.length<=config.bundleMax,best=selected.length===0?null:lotAvailable&&singlesCents<=suiteCents?'single':'suite';
+ return {count:selected.length,selected,singlesCents,unitCents:selected.length?unitCents(selected.length,config):0,suiteCents,best,lotAvailable,
+  savingCents:best==='suite'?Math.max(0,singlesCents-suiteCents):best==='single'?suiteCents-singlesCents:0};
 }
 // Nombre de logiciels à partir duquel la suite coûte moins cher que l'achat à l'unité.
-function breakEven(config=CONFIG){validate(config);for(let n=1;n<=10000;n++)if(singlesTotal(n,config)>config.suiteCents)return n;return Infinity}
+// Nombre de logiciels à partir duquel la suite est la bonne formule : plus chère à l'unité, ou lot non vendu.
+function breakEven(config=CONFIG){validate(config);for(let n=1;n<=config.bundleMax;n++)if(singlesTotal(n,config)>config.suiteCents)return n;return config.bundleMax+1}
 // Formule annuelle de la suite : économie sur 12 mensualités et équivalent mensuel (arrondi au centime).
 function yearly(config=CONFIG){validate(config);return {cents:config.suiteYearCents,savingCents:Math.max(0,config.suiteCents*12-config.suiteYearCents),monthlyCents:Math.round(config.suiteYearCents/12)}}
 // Adresse de paiement d'une formule ; '' tant que les ventes ne sont pas ouvertes ou que l'adresse n'est pas en https.

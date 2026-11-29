@@ -94,8 +94,8 @@ test('saves made before subscriptions still load; corrupted subscription data is
  assert.throws(bad(c=>{c.subscriptions='x'}),/invalide/);
  assert.throws(bad(c=>{c.clients=c.clients.filter(x=>x.id!=='c1')}),/introuvable/,'a subscribed client cannot disappear');
 });
-test('yearly suite: 285 € once a year, counted as 23,75 € of monthly recurring revenue',()=>{
- const d=fresh(),s=M.createSubscription(d,{client:'c1',plan:'suiteYear',startDate:'2026-11-05',unitCents:O.CONFIG.suiteYearCents});
+test('yearly suite (here at the former 285 € price): billed once a year, a twelfth counts as monthly recurring revenue',()=>{
+ const d=fresh(),s=M.createSubscription(d,{client:'c1',plan:'suiteYear',startDate:'2026-11-05',unitCents:28500});
  assert.equal(M.subscriptionCents(s),28500);assert.equal(M.periodMonths(s),12);assert.equal(M.monthlyCents(s),2375);assert.equal(M.mrr(d),2375);assert.deepEqual(s.software,[]);
  assert.deepEqual(M.duePeriods(s,'2027-11-04'),[0],'one period for the whole first year');assert.deepEqual(M.duePeriods(s,'2027-11-05'),[0,1]);
  const [inv]=M.billSubscription(d,s.id,'2026-11-05');assert.equal(M.total(inv),28500);
@@ -106,4 +106,8 @@ test('yearly suite: 285 € once a year, counted as 23,75 € of monthly recurri
  M.createSubscription(d,{client:'c2',plan:'single',software:soft('pdf','engine'),startDate:'2026-12-01',unitCents:1000});assert.equal(M.mrr(d),4375);
  const leap=M.createSubscription(fresh(),{client:'c1',plan:'suiteYear',startDate:'2028-02-29',unitCents:28500});assert.equal(M.periodDate(leap,1),'2029-02-28');assert.equal(M.periodDate(leap,4),'2032-02-29');
  assert.deepEqual(M.normalize(JSON.parse(JSON.stringify(d))),JSON.parse(JSON.stringify(d)));
+});
+test('yearly suite at the current price: 250 € a year, 20,83 € of monthly recurring revenue',()=>{
+ const d=fresh(),s=M.createSubscription(d,{client:'c1',plan:'suiteYear',startDate:'2026-11-05',unitCents:O.CONFIG.suiteYearCents});
+ assert.equal(M.subscriptionCents(s),25000);assert.equal(M.monthlyCents(s),2083);assert.equal(M.total(M.billSubscription(d,s.id,'2026-11-05')[0]),25000);
 });
