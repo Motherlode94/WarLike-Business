@@ -38,6 +38,13 @@ La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
 
 **Rien n’est prélevé** : les règlements se saisissent à la main comme pour les autres factures, et les montants restent HT. Les abonnements sont enregistrés dans le même stockage local et la même sauvegarde JSON (champ `subscriptions`) ; une sauvegarde plus ancienne, sans ce champ, se charge sans changement.
 
+## Suivi au quotidien
+
+- **Clients** : adresse et téléphone facultatifs, bouton **Modifier**. Les devis et factures déjà créés gardent les coordonnées d’origine.
+- **Mon entreprise** : nom, adresse, email, téléphone, SIRET / identifiant, mention de TVA et conditions de règlement, tous facultatifs, repris en tête et en pied des documents imprimés. La mention de TVA est recopiée telle quelle : l’application ne calcule aucune TVA et ne vérifie pas la mention.
+- **Relances** : sur une facture en retard, « Préparer une relance » affiche un texte à copier. Rien n’est envoyé par l’application.
+- **Vue générale** : factures en retard (de la plus ancienne à la plus récente, avec les jours de retard) et échéances d’abonnement des 30 prochains jours.
+
 ## Exécuter et vérifier
 
 Servir la racine du dépôt avec un serveur HTTP statique ou Cloudflare Pages, sans compilation. `index.html` charge `app.css`, `model.js` et `app.js` depuis la même origine. Pas de dépendance distante.
@@ -48,7 +55,7 @@ node --check app.js
 node --check model.js
 node --check offers.js
 node --check tarifs.js
-node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs
+node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 

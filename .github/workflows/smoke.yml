@@ -19,6 +19,6 @@ jobs:
           node --check model.js
           node --check offers.js
           node --check tarifs.js
-          node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs
+          node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs
       - name: Test SQL constraints in SQLite
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v

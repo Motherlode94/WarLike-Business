@@ -7,13 +7,28 @@ function cents(v){const s=String(v).trim().replace(',','.');if(!/^\d{1,8}(\.\d{1
 function integer(n,min=0,max=MAX){if(!Number.isSafeInteger(n)||n<min||n>max)fail('Valeur numérique invalide.');return n}
 function date(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)fail('Date invalide.');return v}
 function id(v){if(typeof v!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(v))fail('Identifiant invalide.');return v}
-function customer(c){const email=text(c.email,200);if(!/^[^\s@]+@[^\s@]+$/.test(email))fail('Email invalide.');return {id:id(c.id),name:text(c.name,120),email}}
+// Champ facultatif : absent ou vide → non enregistré (les anciennes fiches restent identiques).
+function optional(v,max,label){if(v===undefined||v===null||v==='')return undefined;if(typeof v!=='string'||v.length>max)fail(label+' : texte trop long ou invalide.');return v.trim()||undefined}
+function customer(c){const email=text(c.email,200);if(!/^[^\s@]+@[^\s@]+$/.test(email))fail('Email invalide.');const out={id:id(c.id),name:text(c.name,120),email},address=optional(c.address,300,'Adresse'),phone=optional(c.phone,40,'Téléphone');if(address)out.address=address;if(phone)out.phone=phone;return out}
+// Fiche « Mon entreprise » : coordonnées de l'émetteur reprises sur les documents imprimés. Tout est facultatif.
+const COMPANY_FIELDS=Object.freeze({name:120,address:300,email:200,phone:40,siret:40,vatNote:200,paymentTerms:300});
+function company(value){if(value===undefined||value===null)return {};if(typeof value!=='object'||Array.isArray(value))fail('Fiche entreprise invalide.');const out={};for(const [key,max] of Object.entries(COMPANY_FIELDS)){const v=optional(value[key],max,'Entreprise · '+key);if(v)out[key]=v}if(out.email&&!/^[^\s@]+@[^\s@]+$/.test(out.email))fail('Email de l’entreprise invalide.');return out}
+function setCompany(data,value){data.company=company(value);return data.company}
+// Modifie la fiche d'un client. Les documents déjà créés gardent leur instantané des coordonnées.
+function updateClient(data,clientId,value){const index=data.clients.findIndex(c=>c.id===clientId);if(index<0)fail('Client introuvable.');const next=customer({...value,id:clientId});if(data.clients.some(c=>c.id!==clientId&&c.email.toLowerCase()===next.email.toLowerCase()))fail('Cet email est déjà associé à un client.');data.clients[index]=next;return next}
+// Factures en retard, de la plus ancienne échéance à la plus récente, avec le nombre de jours de retard.
+function overdue(data,today){date(today);return data.invoices.filter(i=>invoiceState(i,today)==='en retard').map(i=>({invoice:i,days:Math.round((Date.parse(today)-Date.parse(i.dueDate))/86400000),balanceCents:balance(i)})).sort((a,b)=>a.invoice.dueDate.localeCompare(b.invoice.dueDate))}
+// Texte de relance prêt à copier (aucun envoi par l'application).
+function reminderText(data,invoiceId,today){const entry=overdue(data,today).find(e=>e.invoice.id===invoiceId);if(!entry)fail('Cette facture n’est pas en retard.');const i=entry.invoice,c=data.company||{},eur=n=>(n/100).toFixed(2).replace('.',',')+' €';
+ return ['Objet : Relance · facture '+i.ref,'','Bonjour,','','Sauf erreur de notre part, la facture '+i.ref+' du '+frDate(i.date)+', arrivée à échéance le '+frDate(i.dueDate)+', reste à régler pour un solde de '+eur(entry.balanceCents)+' HT'+(paid(i)?' (déjà reçu : '+eur(paid(i))+')':'')+'.','','Merci de procéder au règlement ou de nous indiquer la date prévue.'+(c.paymentTerms?' '+c.paymentTerms:''),'','Cordialement,',c.name||''].join('\n').trimEnd()}
+// Échéances d'abonnement à venir dans les `days` prochains jours (les échéances déjà dues ne sont pas répétées ici).
+function upcomingRenewals(data,today,days=30){date(today);const limit=addDays(today,integer(days,1,366));return (data.subscriptions||[]).map(s=>({subscription:s,date:nextRenewal(s)})).filter(e=>e.date&&e.date>today&&e.date<=limit).sort((a,b)=>a.date.localeCompare(b.date))}
 function lines(values){if(!Array.isArray(values)||values.length<1||values.length>40)fail('Ajoute de 1 à 40 lignes.');return values.map(l=>({description:text(l.description),quantity:integer(l.quantity,1,10000),unitCents:integer(l.unitCents,1)}))}
 function total(doc){const result=doc.lines.reduce((n,l)=>n+l.quantity*l.unitCents,0);return integer(result,1)}
 function paid(doc){return (doc.payments||[]).reduce((n,p)=>n+p.cents,0)}
 function balance(doc){return total(doc)-paid(doc)}
 function invoiceState(doc,today=new Date().toISOString().slice(0,10)){return balance(doc)===0?'payée':doc.dueDate<today?'en retard':paid(doc)>0?'partielle':'émise'}
-function initial(){return {version:2,counter:1,clients:[{id:'c1',name:'WarLike Group',email:'contact@example.invalid'}],quotes:[],invoices:[],subscriptions:[]}}
+function initial(){return {version:2,counter:1,clients:[{id:'c1',name:'WarLike Group',email:'contact@example.invalid'}],quotes:[],invoices:[],subscriptions:[],company:{}}}
 // ---- Abonnements (suivi manuel : aucune somme n'est prélevée par l'application) ----
 // Une échéance par mois (par an pour la formule annuelle), au jour du début (ramené au dernier jour pour les mois plus courts).
 const PLANS=Object.freeze({suite:'Suite complète',suiteYear:'Suite complète · annuelle',single:'Logiciel à l’unité'}),isSuite=plan=>plan==='suite'||plan==='suiteYear',periodMonths=s=>s.plan==='suiteYear'?12:1,PAYMENT_DAYS=15,MAX_CATCH_UP=36;
@@ -66,7 +81,7 @@ function billSubscription(data,subscriptionId,today,paymentDays=PAYMENT_DAYS){
 function normalize(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail('Sauvegarde Business invalide.');
  if(raw.version!==undefined&&raw.version!==2)fail('Version non prise en charge.');
- const result={version:2,counter:integer(raw.counter,0,1000000000),clients:[],quotes:[],invoices:[],subscriptions:[]};
+ const result={version:2,counter:integer(raw.counter,0,1000000000),clients:[],quotes:[],invoices:[],subscriptions:[],company:company(raw.company)};
  for(const key of ['clients','quotes','invoices'])if(!Array.isArray(raw[key])||raw[key].length>5000)fail('Liste Business invalide.');
  result.clients=raw.clients.map(customer);const refs=new Set(),ids=new Set(result.clients.map(c=>c.id));if(ids.size!==result.clients.length)fail('Clients en double.');
  // Les sauvegardes antérieures aux abonnements n'ont pas ce champ : liste vide.
@@ -95,5 +110,5 @@ function convert(data,quoteId,now,due){const q=data.quotes.find(q=>q.id===quoteI
 function payment(data,invoiceId,value,when){const inv=data.invoices.find(i=>i.id===invoiceId);if(!inv)fail('Facture introuvable.');integer(value,1);if(value>balance(inv))fail('Le règlement dépasse le solde restant.');inv.payments.push({cents:value,date:date(when)});return inv}
 function csvCell(v){let s=String(v??'');if(/^[\s]*[=+@\-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function csv(data){const rows=[['Référence','Client','Date','Échéance','HT EUR','Réglé EUR','Solde EUR','État'],...data.invoices.map(i=>[i.ref,i.customer.name,i.date,i.dueDate,(total(i)/100).toFixed(2),(paid(i)/100).toFixed(2),(balance(i)/100).toFixed(2),invoiceState(i)])];return '\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')}
-const api={KEY,initial,cents,normalize,total,paid,balance,invoiceState,nextId,convert,payment,csv,PLANS,PAYMENT_DAYS,addMonths,addDays,subscriptionCents,monthlyCents,periodMonths,periodDate,duePeriods,nextRenewal,mrr,createSubscription,cancelSubscription,removeSubscription,billSubscription};root.BusinessModel=api;if(typeof module!=='undefined')module.exports=api;
+const api={KEY,initial,cents,normalize,total,paid,balance,invoiceState,nextId,convert,payment,csv,PLANS,PAYMENT_DAYS,addMonths,addDays,subscriptionCents,monthlyCents,periodMonths,periodDate,duePeriods,nextRenewal,mrr,setCompany,updateClient,overdue,reminderText,upcomingRenewals,COMPANY_FIELDS,createSubscription,cancelSubscription,removeSubscription,billSubscription};root.BusinessModel=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
