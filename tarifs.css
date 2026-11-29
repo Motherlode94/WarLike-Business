@@ -8,6 +8,9 @@
 .plan h2{margin:10px 0 0}.plan p{margin:6px 0;line-height:1.6}
 .plan-suite{border-color:#7958e8;box-shadow:0 0 0 1px #7958e8 inset}
 .plan-price strong{font-size:40px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.plan-year{margin:0;color:#c9bfff;font-weight:600}
+.plan-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;width:100%}
+.plan-actions .plan-action{margin-top:0;min-width:0;flex:1 1 180px}
 .plan-list{columns:2;column-gap:24px;margin:6px 0 12px;padding-left:18px;color:#c9d3e6;line-height:1.7;width:100%}
 .plan-action{margin-top:auto;text-decoration:none;display:inline-block;text-align:center;min-width:200px}
 .plan-action[aria-disabled="true"]{opacity:.6;cursor:not-allowed}

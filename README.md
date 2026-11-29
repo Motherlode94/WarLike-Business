@@ -19,12 +19,31 @@ Les données de l’ancienne démo sont migrées à la lecture sans changement d
 
 `tarifs.html` (lien « Offres et tarifs » dans le menu) présente les deux formules de la suite WarLike :
 
-- **Suite complète** : 25 € par mois, tous les logiciels.
+- **Suite complète** : 25 € par mois, ou 285 € par an (15 € d’économie sur l’année), tous les logiciels.
 - **Logiciel à l’unité** : 10 € par mois et par logiciel.
 
 La page compare les deux formules pour les logiciels cochés ; à partir de 3 logiciels, la suite revient moins cher. **Elle n’encaisse rien et ne bloque rien** : les boutons affichent « Bientôt disponible » tant que `salesOpen` vaut `false`.
 
 Tout se règle dans `CONFIG`, en tête de `offers.js` : prix en centimes, liste des logiciels, mention fiscale (`taxNote`, vide pour l’instant : préciser TTC ou HT avant d’ouvrir les ventes), puis `salesOpen` et les adresses de paiement `checkoutUrls` (https uniquement) quand un prestataire de paiement sera choisi. Comptes, paiement réel et contrôle d’accès aux logiciels restent à réaliser.
+
+## Abonnements (suivi manuel)
+
+La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
+
+- un abonnement par client : **Suite complète** (25 € par mois), **Suite complète · annuelle** (285 € par an) ou **Logiciel à l’unité** (10 € par mois et par logiciel coché) ; le prix est figé à la création ;
+- une échéance par mois, ou par an pour la formule annuelle, au jour du début (ramené au dernier jour pour les mois plus courts) ;
+- **Facturer** crée, pour chaque échéance arrivée, un devis accepté et sa facture (échéance de paiement à 15 jours), visibles dans Devis et Factures ; un mois n’est jamais facturé deux fois ;
+- **Résilier** arrête les échéances après la date de fin ; un abonnement jamais facturé peut être supprimé ;
+- le tableau de bord affiche les abonnés actifs, le revenu mensuel récurrent (un abonnement annuel y compte pour un douzième, soit 23,75 €) et les échéances à facturer.
+
+**Rien n’est prélevé** : les règlements se saisissent à la main comme pour les autres factures, et les montants restent HT. Les abonnements sont enregistrés dans le même stockage local et la même sauvegarde JSON (champ `subscriptions`) ; une sauvegarde plus ancienne, sans ce champ, se charge sans changement.
+
+## Suivi au quotidien
+
+- **Clients** : adresse et téléphone facultatifs, bouton **Modifier**. Les devis et factures déjà créés gardent les coordonnées d’origine.
+- **Mon entreprise** : nom, adresse, email, téléphone, SIRET / identifiant, mention de TVA et conditions de règlement, tous facultatifs, repris en tête et en pied des documents imprimés. La mention de TVA est recopiée telle quelle : l’application ne calcule aucune TVA et ne vérifie pas la mention.
+- **Relances** : sur une facture en retard, « Préparer une relance » affiche un texte à copier. Rien n’est envoyé par l’application.
+- **Vue générale** : factures en retard (de la plus ancienne à la plus récente, avec les jours de retard) et échéances d’abonnement des 30 prochains jours.
 
 ## Exécuter et vérifier
 
@@ -36,7 +55,7 @@ node --check app.js
 node --check model.js
 node --check offers.js
 node --check tarifs.js
-node --test tests/model.test.mjs tests/offers.test.mjs
+node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
