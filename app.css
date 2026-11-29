@@ -7,3 +7,5 @@ body{font-size:16px}.small,.table th,.footer{font-size:14px}.pill{font-size:14px
 .field textarea{width:100%;font:inherit;resize:vertical}
 .bar-cell{width:45%;min-width:90px}.bar{display:block;height:12px;min-width:2px;border-radius:6px;background:#7958e8}
 .quote-extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px;margin-top:10px}.pill-warn{background:#5a3a1c;color:#ffd9a8}
+.goal-track{height:14px;border-radius:7px;background:#0e1422;border:1px solid #2a364d;overflow:hidden;margin:10px 0}.goal-fill{display:block;height:100%;background:#7958e8;min-width:2px}.service-pick{min-width:240px;flex:1}
+.field[hidden]{display:none}
