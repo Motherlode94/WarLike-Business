@@ -43,7 +43,10 @@ La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
 - **Clients** : adresse et téléphone facultatifs, bouton **Modifier**. Les devis et factures déjà créés gardent les coordonnées d’origine.
 - **Mon entreprise** : nom, adresse, email, téléphone, SIRET / identifiant, mention de TVA et conditions de règlement, tous facultatifs, repris en tête et en pied des documents imprimés. La mention de TVA est recopiée telle quelle : l’application ne calcule aucune TVA et ne vérifie pas la mention.
 - **Relances** : sur une facture en retard, « Préparer une relance » affiche un texte à copier. Rien n’est envoyé par l’application.
-- **Vue générale** : factures en retard (de la plus ancienne à la plus récente, avec les jours de retard) et échéances d’abonnement des 30 prochains jours.
+- **Vue générale** : factures en retard (de la plus ancienne à la plus récente, avec les jours de retard), échéances d’abonnement des 30 prochains jours et encaissements des 6 derniers mois.
+- **Devis** : un brouillon se modifie (client et lignes, la référence ne change pas) ; tout devis se duplique en nouveau brouillon ; un devis non facturé se supprime. Un devis envoyé, accepté ou facturé ne se modifie plus.
+- **Règlements** : « Corriger un règlement » retire une ligne saisie par erreur et recalcule le solde. Ce n’est pas un remboursement.
+- **Exports** : en plus des factures, les abonnements s’exportent en CSV.
 
 ## Exécuter et vérifier
 
@@ -55,7 +58,7 @@ node --check app.js
 node --check model.js
 node --check offers.js
 node --check tarifs.js
-node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs
+node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
