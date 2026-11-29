@@ -53,6 +53,13 @@ La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
 - **Fiche client** : facturé, encaissé, reste dû, retards, devis en cours, abonnements et derniers documents d’un client.
 - **Meilleurs clients** : classement par montant encaissé sur la Vue générale.
 - **Abonnements** : recherche par client ou formule, filtre actif / résilié / à facturer.
+- **Prestations** : catalogue de libellés et de prix ; dans un devis, « Prestation enregistrée » remplit une ligne. Les devis déjà créés ne dépendent pas du catalogue.
+- **Tri** : devis et factures par date, montant, client ou référence ; clients par ordre alphabétique.
+- **Objectif mensuel** : montant à encaisser par mois (page Mon entreprise) et barre d’avancement sur la Vue générale.
+- **Échéances proches** : factures non soldées qui arrivent à échéance sous 7 jours.
+- **Indicateurs** : part des devis transformés parmi les devis tranchés, délai moyen entre facture et solde.
+- **Import de clients** : liste collée « Nom ; Email », doublons et lignes incomplètes signalés.
+- **Exports** : devis et clients en CSV.
 
 ## Exécuter et vérifier
 
@@ -64,7 +71,7 @@ node --check app.js
 node --check model.js
 node --check offers.js
 node --check tarifs.js
-node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs
+node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs tests/batch-services-sort-goal.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
