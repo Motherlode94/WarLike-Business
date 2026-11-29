@@ -12,4 +12,5 @@ assert.ok(existsSync('tarifs.html')&&existsSync('offers.js')&&existsSync('tarifs
 assert.match(html,/data-view="subscriptions"/);assert.ok(html.indexOf('./offers.js')<html.indexOf('./app.js'),'offers.js loads before app.js');
 assert.match(html,/data-view="company"/);
 assert.match(html,/data-view="services"/);assert.match(html,/id="sort"/);
+assert.match(html,/data-view="tasks"/);assert.match(html,/data-view="year"/);
 console.log('Smoke statique OK (ne remplace pas les tests navigateur et API).');
