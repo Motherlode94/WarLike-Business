@@ -5,6 +5,13 @@ test('published prices: 25 € per month for the suite, 10 € per month per sof
  assert.equal(O.euros(2500),'25 €');assert.equal(O.euros(1000),'10 €');assert.equal(O.euros(1250),'12,50 €');assert.equal(O.euros(123456705),'1 234 567,05 €');
  assert.throws(()=>O.euros(-1));assert.throws(()=>O.euros(1.5));
 });
+test('yearly suite: 285 € per year, 15 € saved over twelve monthly payments',()=>{
+ assert.equal(O.CONFIG.suiteYearCents,28500);assert.equal(O.euros(28500),'285\u00a0€');
+ assert.deepEqual(O.yearly(),{cents:28500,savingCents:1500,monthlyCents:2375});assert.equal(O.euros(O.yearly().monthlyCents),'23,75\u00a0€');
+ assert.equal(O.yearly({...O.CONFIG,suiteYearCents:40000}).savingCents,0,'never a negative saving');
+ assert.throws(()=>O.validate({...O.CONFIG,suiteYearCents:0}));
+ const open={...O.CONFIG,salesOpen:true,checkoutUrls:{suiteYear:'https://pay.example/an'}};assert.equal(O.checkoutUrl('suiteYear',open),'https://pay.example/an');assert.equal(O.checkoutUrl('suiteYear'),'');
+});
 test('comparison picks the cheaper plan and the suite wins from three software',()=>{
  const ids=O.CONFIG.software.map(s=>s.id);
  assert.deepEqual(O.quote([]),{count:0,selected:[],singlesCents:0,suiteCents:2500,best:null,savingCents:0});
@@ -36,7 +43,7 @@ test('no checkout while sales are closed; only https checkout addresses are ever
 test('pricing page is static, linked from the app, and takes no payment',()=>{
  const page=readFileSync('tarifs.html','utf8'),script=readFileSync('tarifs.js','utf8'),index=readFileSync('index.html','utf8');
  assert.match(page,/<html lang="fr">/);assert.match(page,/<meta name="viewport"/);assert.match(page,/src="\.\/offers\.js"/);assert.match(page,/src="\.\/tarifs\.js"/);
- assert.match(page,/25 € par mois/);assert.match(page,/10 € par mois/);
+ assert.match(page,/25 € par mois/);assert.match(page,/285 € par an/);assert.match(page,/10 € par mois/);assert.match(page,/id="suite-year-action"/);
  assert.doesNotMatch(page+script,/https?:\/\/(?!www\.w3\.org)/,'no remote dependency or hard-coded payment address');
  assert.doesNotMatch(script,/innerHTML|localStorage|fetch\(/);
  assert.match(index,/href="\.\/tarifs\.html"/);
