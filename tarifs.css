@@ -1,0 +1,25 @@
+.offers-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 32px;background:#101625;border-bottom:1px solid #263044}
+.offers-top .brand{margin:0;color:#e8ecf6;text-decoration:none}
+.offers-back{text-decoration:none;display:inline-block}
+.offers-main{max-width:1080px;margin:0 auto;padding:32px}
+.offers-lead{font-size:18px;line-height:1.6;color:#dce3f0;max-width:60ch;margin:0 0 8px}
+.offers-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:22px 0}
+.plan{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.plan h2{margin:10px 0 0}.plan p{margin:6px 0;line-height:1.6}
+.plan-suite{border-color:#7958e8;box-shadow:0 0 0 1px #7958e8 inset}
+.plan-price strong{font-size:40px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.plan-list{columns:2;column-gap:24px;margin:6px 0 12px;padding-left:18px;color:#c9d3e6;line-height:1.7;width:100%}
+.plan-action{margin-top:auto;text-decoration:none;display:inline-block;text-align:center;min-width:200px}
+.plan-action[aria-disabled="true"]{opacity:.6;cursor:not-allowed}
+.plan-action:focus-visible,.offers-back:focus-visible,.offers-top .brand:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.software-grid{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.skip-legend{position:absolute;left:-10000px}
+.software-choice{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #2a364d;border-radius:10px;background:#101625;cursor:pointer}
+.software-choice:has(input:checked){border-color:#7958e8;background:#1c2340}
+.software-choice input{width:18px;height:18px;accent-color:#7958e8;flex:none}
+.compare{display:grid;gap:8px;margin-top:8px}
+.compare-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 14px;border:1px solid #2a364d;border-radius:10px}
+.compare-row strong{margin-left:auto;font-variant-numeric:tabular-nums}
+.compare-row.is-best{border-color:#7958e8;background:#1c2340}
+.compare-advice{margin:6px 0 0;line-height:1.6}
+@media(max-width:750px){.offers-top{padding:14px}.offers-main{padding:20px 14px}.plan-list{columns:1}.plan-price strong{font-size:34px}}

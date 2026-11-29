@@ -8,4 +8,5 @@ assert.match(html,/Réinitialiser la démo/);
 assert.match(html,/warlike-/i);
 assert.ok(existsSync('migrations/0001_'+'business'+'.sql'));
 assert.ok(existsSync('docs/INTEGRATION.md'));
+assert.ok(existsSync('tarifs.html')&&existsSync('offers.js')&&existsSync('tarifs.js')&&existsSync('tarifs.css'));assert.match(html,/href="\.\/tarifs\.html"/);
 console.log('Smoke statique OK (ne remplace pas les tests navigateur et API).');

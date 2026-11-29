@@ -15,6 +15,17 @@ Gestion commerciale locale dans le navigateur : https://warlike-business.pages.d
 
 Les données de l’ancienne démo sont migrées à la lecture sans changement de clé (`warlike-business-demo-v1`). Les écritures ne remplacent l’état en mémoire qu’après réussite du stockage. Une modification provenant d’un autre onglet bloque une écriture périmée et demande un rechargement. Un stockage illisible n’est pas écrasé automatiquement. L’import/remise à zéro exige une confirmation et remplace les données locales.
 
+## Offres et tarifs
+
+`tarifs.html` (lien « Offres et tarifs » dans le menu) présente les deux formules de la suite WarLike :
+
+- **Suite complète** : 25 € par mois, tous les logiciels.
+- **Logiciel à l’unité** : 10 € par mois et par logiciel.
+
+La page compare les deux formules pour les logiciels cochés ; à partir de 3 logiciels, la suite revient moins cher. **Elle n’encaisse rien et ne bloque rien** : les boutons affichent « Bientôt disponible » tant que `salesOpen` vaut `false`.
+
+Tout se règle dans `CONFIG`, en tête de `offers.js` : prix en centimes, liste des logiciels, mention fiscale (`taxNote`, vide pour l’instant : préciser TTC ou HT avant d’ouvrir les ventes), puis `salesOpen` et les adresses de paiement `checkoutUrls` (https uniquement) quand un prestataire de paiement sera choisi. Comptes, paiement réel et contrôle d’accès aux logiciels restent à réaliser.
+
 ## Exécuter et vérifier
 
 Servir la racine du dépôt avec un serveur HTTP statique ou Cloudflare Pages, sans compilation. `index.html` charge `app.css`, `model.js` et `app.js` depuis la même origine. Pas de dépendance distante.
@@ -23,7 +34,9 @@ Servir la racine du dépôt avec un serveur HTTP statique ou Cloudflare Pages, s
 node tests/smoke.mjs
 node --check app.js
 node --check model.js
-node --test tests/model.test.mjs
+node --check offers.js
+node --check tarifs.js
+node --test tests/model.test.mjs tests/offers.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
