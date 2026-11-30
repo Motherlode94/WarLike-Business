@@ -68,6 +68,14 @@ La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
 - **Recherche** : sur la Vue générale, recherche dans les clients, devis, factures et abonnements.
 - **Rappel de sauvegarde** : la Vue générale signale l’absence de sauvegarde exportée depuis plus de 7 jours. La date du dernier export est gardée dans une clé séparée (`warlike-business-last-export-v1`), hors des données métier.
 
+- **Mode de règlement** : virement, carte, chèque, espèces, prélèvement ou autre, facultatif à chaque règlement ; le Bilan annuel répartit l’encaissé par mode.
+- **Reporter l’échéance** d’une facture non soldée (jamais avant la date de la facture).
+- **Étiquette client** facultative (prospect, studio, école…) avec filtre dans le répertoire.
+- **Nouveau devis depuis la fiche client**, client déjà choisi.
+- **Prévision d’encaissement sur 4 semaines** : soldes des factures à leur échéance et échéances d’abonnement. C’est une estimation.
+- **Clients à relancer** : déjà facturés, sans facture depuis plus de 90 jours et sans abonnement actif.
+- **Pagination** des clients, devis et factures par 25 ; les totaux portent sur toute la liste filtrée.
+
 ## Exécuter et vérifier
 
 Servir la racine du dépôt avec un serveur HTTP statique ou Cloudflare Pages, sans compilation. `index.html` charge `app.css`, `model.js` et `app.js` depuis la même origine. Pas de dépendance distante.
@@ -78,7 +86,7 @@ node --check app.js
 node --check model.js
 node --check offers.js
 node --check tarifs.js
-node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs tests/batch-services-sort-goal.test.mjs tests/batch-tasks-year-statement.test.mjs
+node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs tests/batch-services-sort-goal.test.mjs tests/batch-tasks-year-statement.test.mjs tests/batch-payments-tags-forecast.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
