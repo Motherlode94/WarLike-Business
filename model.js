@@ -9,7 +9,7 @@ function date(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number
 function id(v){if(typeof v!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(v))fail('Identifiant invalide.');return v}
 // Champ facultatif : absent ou vide → non enregistré (les anciennes fiches restent identiques).
 function optional(v,max,label){if(v===undefined||v===null||v==='')return undefined;if(typeof v!=='string'||v.length>max)fail(label+' : texte trop long ou invalide.');return v.trim()||undefined}
-function customer(c){const email=text(c.email,200);if(!/^[^\s@]+@[^\s@]+$/.test(email))fail('Email invalide.');const out={id:id(c.id),name:text(c.name,120),email},address=optional(c.address,300,'Adresse'),phone=optional(c.phone,40,'Téléphone');if(address)out.address=address;if(phone)out.phone=phone;return out}
+function customer(c){const email=text(c.email,200);if(!/^[^\s@]+@[^\s@]+$/.test(email))fail('Email invalide.');const out={id:id(c.id),name:text(c.name,120),email},address=optional(c.address,300,'Adresse'),phone=optional(c.phone,40,'Téléphone'),tag=optional(c.tag,40,'Étiquette');if(address)out.address=address;if(phone)out.phone=phone;if(tag)out.tag=tag;return out}
 // Fiche « Mon entreprise » : coordonnées de l'émetteur reprises sur les documents imprimés. Tout est facultatif.
 const COMPANY_FIELDS=Object.freeze({name:120,address:300,email:200,phone:40,siret:40,vatNote:200,paymentTerms:300});
 function company(value){if(value===undefined||value===null)return {};if(typeof value!=='object'||Array.isArray(value))fail('Fiche entreprise invalide.');const out={};for(const [key,max] of Object.entries(COMPANY_FIELDS)){const v=optional(value[key],max,'Entreprise · '+key);if(v)out[key]=v}if(out.email&&!/^[^\s@]+@[^\s@]+$/.test(out.email))fail('Email de l’entreprise invalide.');return out}
@@ -30,7 +30,7 @@ function total(doc){const result=subtotal(doc)-(doc.discountCents||0);if(!Number
 function paid(doc){return (doc.payments||[]).reduce((n,p)=>n+p.cents,0)}
 function balance(doc){return total(doc)-paid(doc)}
 function invoiceState(doc,today=new Date().toISOString().slice(0,10)){return balance(doc)===0?'payée':doc.dueDate<today?'en retard':paid(doc)>0?'partielle':'émise'}
-function initial(){return {version:2,counter:1,clients:[{id:'c1',name:'WarLike Group',email:'contact@example.invalid'}],quotes:[],invoices:[],subscriptions:[],company:{},services:[]}}
+function initial(){return {version:2,counter:1,clients:[{id:'c1',name:'WarLike Group',email:'contact@example.invalid'}],quotes:[],invoices:[],subscriptions:[],company:{},services:[],tasks:[]}}
 // ---- Abonnements (suivi manuel : aucune somme n'est prélevée par l'application) ----
 // Une échéance par mois (par an pour la formule annuelle), au jour du début (ramené au dernier jour pour les mois plus courts).
 const PLANS=Object.freeze({suite:'Suite complète',suiteYear:'Suite complète · annuelle',single:'Logiciel à l’unité'}),isSuite=plan=>plan==='suite'||plan==='suiteYear',periodMonths=s=>s.plan==='suiteYear'?12:1,PAYMENT_DAYS=15,MAX_CATCH_UP=36;
@@ -83,7 +83,7 @@ function billSubscription(data,subscriptionId,today,paymentDays=PAYMENT_DAYS){
 function normalize(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail('Sauvegarde Business invalide.');
  if(raw.version!==undefined&&raw.version!==2)fail('Version non prise en charge.');
- const result={version:2,counter:integer(raw.counter,0,1000000000),clients:[],quotes:[],invoices:[],subscriptions:[],company:company(raw.company),services:[]};
+ const result={version:2,counter:integer(raw.counter,0,1000000000),clients:[],quotes:[],invoices:[],subscriptions:[],company:company(raw.company),services:[],tasks:[]};
  if(raw.goalCents!==undefined&&raw.goalCents!==0)result.goalCents=integer(raw.goalCents,1);
  for(const key of ['clients','quotes','invoices'])if(!Array.isArray(raw[key])||raw[key].length>5000)fail('Liste Business invalide.');
  result.clients=raw.clients.map(customer);const refs=new Set(),ids=new Set(result.clients.map(c=>c.id));if(ids.size!==result.clients.length)fail('Clients en double.');
@@ -96,6 +96,10 @@ function normalize(raw){
  if(raw.services!==undefined&&(!Array.isArray(raw.services)||raw.services.length>500))fail('Catalogue de prestations invalide.');
  result.services=(raw.services||[]).map(service);
  for(const s of result.services){if(ids.has(s.id))fail('Référence ou identifiant en double.');ids.add(s.id)}
+ // Tâches : absentes des sauvegardes plus anciennes.
+ if(raw.tasks!==undefined&&(!Array.isArray(raw.tasks)||raw.tasks.length>1000))fail('Liste de tâches invalide.');
+ result.tasks=(raw.tasks||[]).map(t=>task(t,result.clients));
+ for(const t of result.tasks){if(ids.has(t.id))fail('Référence ou identifiant en double.');ids.add(t.id)}
  function doc(d,kind){
   if(!d||typeof d!=='object')fail('Document invalide.');
   const c=result.clients.find(c=>c.id===d.client);if(!c)fail('Client du document introuvable.');
@@ -106,7 +110,7 @@ function normalize(raw){
   if(d.subscriptionId!==undefined){out.subscriptionId=id(d.subscriptionId);if(!subscriptionIds.has(out.subscriptionId))fail('Document lié à un abonnement introuvable.')}
   if(refs.has(out.ref)||ids.has(out.id))fail('Référence ou identifiant en double.');refs.add(out.ref);ids.add(out.id);
   if(kind==='quote'){out.status=d.status||'brouillon';if(!['brouillon','envoyé','accepté','refusé'].includes(out.status))fail('État de devis invalide.');if(d.invoiceId)out.invoiceId=id(d.invoiceId)}
-  else{out.quoteRef=text(d.quoteRef,80);out.payments=(d.payments||(d.status==='payée'?[{cents:total(out),date:d.date}]:[])).map(p=>({cents:integer(p.cents,1),date:date(p.date)}));if(out.payments.length>1000||paid(out)>total(out))fail('Règlements supérieurs au total.');}
+  else{out.quoteRef=text(d.quoteRef,80);out.payments=(d.payments||(d.status==='payée'?[{cents:total(out),date:d.date}]:[])).map(p=>{const entry={cents:integer(p.cents,1),date:date(p.date)},m=paymentMethod(p.method);if(m)entry.method=m;return entry});if(out.payments.length>1000||paid(out)>total(out))fail('Règlements supérieurs au total.');}
   return out;
  }
  result.quotes=raw.quotes.map(d=>doc(d,'quote'));result.invoices=raw.invoices.map(d=>doc(d,'invoice'));
@@ -114,9 +118,14 @@ function normalize(raw){
  for(const inv of result.invoices)if(!result.quotes.some(q=>q.ref===inv.quoteRef&&q.invoiceId===inv.id))fail('Facture sans devis associé.');
  return result;
 }
-function nextId(data,prefix){let value;do{integer(++data.counter,1,1000000000);value=prefix+data.counter}while([...data.clients,...data.quotes,...data.invoices,...(data.subscriptions||[]),...(data.services||[])].some(x=>x.id===value||x.ref==='DEV-'+value||x.ref==='FAC-'+value));return value}
+function nextId(data,prefix){let value;do{integer(++data.counter,1,1000000000);value=prefix+data.counter}while([...data.clients,...data.quotes,...data.invoices,...(data.subscriptions||[]),...(data.services||[]),...(data.tasks||[])].some(x=>x.id===value||x.ref==='DEV-'+value||x.ref==='FAC-'+value));return value}
 function convert(data,quoteId,now,due){const q=data.quotes.find(q=>q.id===quoteId);if(!q||q.invoiceId)fail('Ce devis est déjà facturé ou introuvable.');if(q.status==='refusé')fail('Un devis refusé ne peut pas être converti.');const i=nextId(data,'f');const inv={id:i,ref:'FAC-'+i,client:q.client,customer:{...q.customer},date:date(now),dueDate:date(due),lines:q.lines.map(l=>({...l})),quoteRef:q.ref,payments:[]};if(q.discountCents)inv.discountCents=q.discountCents;if(q.note)inv.note=q.note;if(q.subscriptionId)inv.subscriptionId=q.subscriptionId;q.invoiceId=i;data.invoices.push(inv);return inv}
-function payment(data,invoiceId,value,when){const inv=data.invoices.find(i=>i.id===invoiceId);if(!inv)fail('Facture introuvable.');integer(value,1);if(value>balance(inv))fail('Le règlement dépasse le solde restant.');inv.payments.push({cents:value,date:date(when)});return inv}
+// Modes de règlement proposés ; un règlement sans mode reste valable (sauvegardes antérieures).
+const METHODS=Object.freeze(['virement','carte','chèque','espèces','prélèvement','autre']);
+function paymentMethod(value){if(value===undefined||value===null||value==='')return undefined;if(!METHODS.includes(value))fail('Mode de règlement inconnu.');return value}
+function payment(data,invoiceId,value,when,method){const inv=data.invoices.find(i=>i.id===invoiceId);if(!inv)fail('Facture introuvable.');integer(value,1);if(value>balance(inv))fail('Le règlement dépasse le solde restant.');const entry={cents:value,date:date(when)},m=paymentMethod(method);if(m)entry.method=m;inv.payments.push(entry);return inv}
+// Reporte l'échéance d'une facture non soldée ; jamais avant la date de la facture.
+function setDueDate(data,invoiceId,due){const inv=data.invoices.find(i=>i.id===invoiceId);if(!inv)fail('Facture introuvable.');if(balance(inv)<1)fail('Cette facture est soldée : son échéance ne change plus.');if(date(due)<inv.date)fail('L’échéance ne peut pas précéder la date de la facture.');inv.dueDate=due;return inv}
 // ---- Corrections : un devis se modifie tant qu'il est en brouillon, se supprime tant qu'il n'est pas facturé ----
 function openQuote(data,quoteId){const q=data.quotes.find(q=>q.id===quoteId);if(!q)fail('Devis introuvable.');if(q.invoiceId)fail('Ce devis est déjà facturé : il ne peut plus être modifié ni supprimé.');return q}
 // Remise, note et date de validité : facultatives ; `undefined` laisse la valeur en place lors d'une modification.
@@ -131,7 +140,7 @@ function updateQuote(data,quoteId,{client,lines:next,discountCents,note,validUnt
 // Un devis a une date de validité quand sa date limite dépasse sa date de création ; il expire ensuite s'il n'est ni facturé ni refusé.
 function quoteExpired(q,today){return !q.invoiceId&&q.status!=='refusé'&&q.dueDate>q.date&&q.dueDate<date(today)}
 // Solde une facture d'un seul règlement du montant restant.
-function settle(data,invoiceId,when){const inv=data.invoices.find(i=>i.id===invoiceId);if(!inv)fail('Facture introuvable.');const rest=balance(inv);if(rest<1)fail('Cette facture est déjà soldée.');return payment(data,invoiceId,rest,when)}
+function settle(data,invoiceId,when,method){const inv=data.invoices.find(i=>i.id===invoiceId);if(!inv)fail('Facture introuvable.');const rest=balance(inv);if(rest<1)fail('Cette facture est déjà soldée.');return payment(data,invoiceId,rest,when,method)}
 // Synthèse d'un client : documents, abonnements et montants (facturé, encaissé, reste dû).
 function clientSummary(data,clientId,today){const c=data.clients.find(c=>c.id===clientId);if(!c)fail('Client introuvable.');date(today);const quotes=data.quotes.filter(q=>q.client===clientId),invoices=data.invoices.filter(i=>i.client===clientId),subscriptions=(data.subscriptions||[]).filter(s=>s.client===clientId);
  return {client:c,quotes,invoices,subscriptions,billedCents:invoices.reduce((n,i)=>n+total(i),0),paidCents:invoices.reduce((n,i)=>n+paid(i),0),balanceCents:invoices.reduce((n,i)=>n+balance(i),0),overdueCount:invoices.filter(i=>invoiceState(i,today)==='en retard').length,openQuotes:quotes.filter(q=>!q.invoiceId&&q.status!=='refusé').length,monthlyCents:subscriptions.filter(s=>s.status==='actif').reduce((n,s)=>n+monthlyCents(s),0)}}
@@ -146,6 +155,47 @@ function removePayment(data,invoiceId,index){const inv=data.invoices.find(i=>i.i
 function monthlyReceipts(data,today,months=6){date(today);integer(months,1,60);const first=today.slice(0,8)+'01',keys=[];for(let k=months-1;k>=0;k--){const [y,m]=first.split('-').map(Number),index=y*12+(m-1)-k;keys.push(String(Math.floor(index/12)).padStart(4,'0')+'-'+String(index%12+1).padStart(2,'0'))}
  const sums=new Map(keys.map(k=>[k,0]));for(const inv of data.invoices)for(const p of inv.payments){const k=p.date.slice(0,7);if(sums.has(k))sums.set(k,sums.get(k)+p.cents)}return keys.map(month=>({month,cents:sums.get(month)}))}
 function subscriptionsCsv(data){const name=s=>data.clients.find(c=>c.id===s.client)?.name||'';const rows=[['Client','Formule','Logiciels','Montant HT EUR','Période','Équivalent mensuel HT EUR','Début','Prochaine échéance','Échéances facturées','État','Fin'],...(data.subscriptions||[]).map(s=>[name(s),PLANS[s.plan],s.software.map(x=>x.name).join(', '),(subscriptionCents(s)/100).toFixed(2),periodMonths(s)===12?'an':'mois',(monthlyCents(s)/100).toFixed(2),s.startDate,nextRenewal(s)||'',s.billedCount,s.status,s.endDate||''])];return '\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')}
+// Étiquettes de clients utilisées, par ordre alphabétique.
+function clientTags(data){return [...new Set(data.clients.map(c=>c.tag).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'))}
+// Encaissé par mode de règlement sur une année (« non précisé » pour les règlements sans mode).
+function receiptsByMethod(data,year){integer(year,1900,9999);const sums=new Map();for(const i of data.invoices)for(const p of i.payments)if(Number(p.date.slice(0,4))===year){const key=p.method||'non précisé';sums.set(key,(sums.get(key)||0)+p.cents)}return [...sums.entries()].map(([method,cents])=>({method,cents})).sort((a,b)=>b.cents-a.cents||a.method.localeCompare(b.method,'fr'))}
+// Prévision d'encaissement : soldes des factures et échéances d'abonnement attendus par semaine, sur `weeks` semaines.
+function forecast(data,today,weeks=4){date(today);integer(weeks,1,26);const buckets=Array.from({length:weeks},(_,k)=>({from:addDays(today,k*7),to:addDays(today,k*7+6),invoicesCents:0,subscriptionsCents:0,totalCents:0})),end=buckets.at(-1).to,slot=d=>buckets.find(b=>d>=b.from&&d<=b.to);let overdueCents=0;
+ for(const i of data.invoices){const rest=balance(i);if(rest<1)continue;if(i.dueDate<today)overdueCents+=rest;else{const b=slot(i.dueDate);if(b)b.invoicesCents+=rest}}
+ for(const s of data.subscriptions||[]){if(s.status==='résilié'&&!nextRenewal(s))continue;for(let k=s.billedCount;k<s.billedCount+60;k++){const d=periodDate(s,k);if(d>end||(s.status==='résilié'&&d>=s.endDate))break;if(d<today)continue;const b=slot(d);if(b)b.subscriptionsCents+=subscriptionCents(s)}}
+ for(const b of buckets)b.totalCents=b.invoicesCents+b.subscriptionsCents;return {weeks:buckets,overdueCents,totalCents:buckets.reduce((n,b)=>n+b.totalCents,0)}}
+// Clients déjà facturés mais sans facture depuis `days` jours et sans abonnement actif.
+function inactiveClients(data,today,days=90){date(today);integer(days,1,3650);const out=[];for(const c of data.clients){const dates=data.invoices.filter(i=>i.client===c.id).map(i=>i.date).sort();if(!dates.length||(data.subscriptions||[]).some(s=>s.client===c.id&&s.status==='actif'))continue;const lastDate=dates.at(-1),since=Math.round((Date.parse(today)-Date.parse(lastDate))/86400000);if(since>days)out.push({client:c,lastDate,days:since,invoices:dates.length})}return out.sort((a,b)=>a.lastDate.localeCompare(b.lastDate)||a.client.name.localeCompare(b.client.name,'fr'))}
+// Découpe une liste en pages ; une page hors limites est ramenée à la plus proche.
+function paginate(list,page=1,size=25){integer(size,1,500);const pages=Math.max(1,Math.ceil(list.length/size)),current=Math.min(pages,Math.max(1,Number.isSafeInteger(page)?page:1));return {items:list.slice((current-1)*size,current*size),page:current,pages,total:list.length,size}}
+// ---- Tâches : rappels à faire, avec échéance et client facultatifs ----
+function task(t,clients){if(!t||typeof t!=='object'||Array.isArray(t))fail('Tâche invalide.');const out={id:id(t.id),text:text(t.text,220),done:t.done===true};if(t.dueDate!==undefined&&t.dueDate!==null&&t.dueDate!=='')out.dueDate=date(t.dueDate);if(t.client!==undefined&&t.client!==null&&t.client!==''){if(!clients.some(c=>c.id===t.client))fail('Client de la tâche introuvable.');out.client=t.client}if(out.done&&t.doneDate)out.doneDate=date(t.doneDate);return out}
+function addTask(data,{text:label,dueDate,client}){if(data.tasks.length>=1000)fail('Liste limitée à 1000 tâches : supprime des tâches terminées.');const t=task({id:nextId(data,'t'),text:label,dueDate,client,done:false},data.clients);data.tasks.push(t);return t}
+function toggleTask(data,taskId,today){const t=data.tasks.find(x=>x.id===taskId);if(!t)fail('Tâche introuvable.');t.done=!t.done;if(t.done)t.doneDate=date(today);else delete t.doneDate;return t}
+function removeTask(data,taskId){if(!data.tasks.some(t=>t.id===taskId))fail('Tâche introuvable.');data.tasks=data.tasks.filter(t=>t.id!==taskId)}
+function clearDoneTasks(data){const before=data.tasks.length;data.tasks=data.tasks.filter(t=>!t.done);return before-data.tasks.length}
+// Tâches à faire, triées : en retard, aujourd'hui, à venir, puis sans date. `state` : retard, aujourd'hui, à venir, sans date.
+function pendingTasks(data,today){date(today);const rank={'retard':0,'aujourd’hui':1,'à venir':2,'sans date':3};return (data.tasks||[]).filter(t=>!t.done).map(t=>({task:t,state:!t.dueDate?'sans date':t.dueDate<today?'retard':t.dueDate===today?'aujourd’hui':'à venir'})).sort((a,b)=>rank[a.state]-rank[b.state]||(a.task.dueDate||'').localeCompare(b.task.dueDate||'')||a.task.text.localeCompare(b.task.text,'fr'))}
+// Message d'accompagnement d'un devis, prêt à copier (aucun envoi par l'application).
+function quoteMessage(data,quoteId){const q=data.quotes.find(q=>q.id===quoteId);if(!q)fail('Devis introuvable.');const c=data.company||{},eur=n=>(n/100).toFixed(2).replace('.',',')+' €';
+ return ['Objet : Devis '+q.ref,'','Bonjour,','','Veuillez trouver notre devis '+q.ref+' du '+frDate(q.date)+', d’un montant de '+eur(total(q))+' HT'+(q.discountCents?' (remise de '+eur(q.discountCents)+' incluse)':'')+'.','',...q.lines.slice(0,12).map(l=>'- '+l.description+(l.quantity>1?' × '+l.quantity:'')),...(q.lines.length>12?['- … ('+(q.lines.length-12)+' autres lignes)']:[]),'',(q.dueDate>q.date?'Ce devis est valable jusqu’au '+frDate(q.dueDate)+'. ':'')+'Nous restons à votre disposition pour toute question.','','Cordialement,',c.name||''].join('\n').trimEnd()}
+// Relevé de compte d'un client : factures et règlements dans l'ordre des dates, avec solde cumulé.
+function statement(data,clientId,today){const c=data.clients.find(c=>c.id===clientId);if(!c)fail('Client introuvable.');date(today);const moves=[];
+ for(const i of data.invoices.filter(i=>i.client===clientId)){moves.push({date:i.date,kind:'Facture',ref:i.ref,debitCents:total(i),creditCents:0,order:0});for(const p of i.payments)moves.push({date:p.date,kind:'Règlement',ref:i.ref,debitCents:0,creditCents:p.cents,order:1})}
+ moves.sort((a,b)=>a.date.localeCompare(b.date)||a.order-b.order||a.ref.localeCompare(b.ref,'fr',{numeric:true}));let running=0;const lines=moves.map(({order,...m})=>{running+=m.debitCents-m.creditCents;return {...m,balanceCents:running}});
+ return {client:c,date:today,lines,billedCents:lines.reduce((n,l)=>n+l.debitCents,0),paidCents:lines.reduce((n,l)=>n+l.creditCents,0),balanceCents:running}}
+// Bilan d'une année : par mois, montant facturé (date de facture) et encaissé (date de règlement).
+function yearsAvailable(data,today){const years=new Set([Number(date(today).slice(0,4))]);for(const i of data.invoices){years.add(Number(i.date.slice(0,4)));for(const p of i.payments)years.add(Number(p.date.slice(0,4)))}return [...years].sort((a,b)=>b-a)}
+function yearSummary(data,year){integer(year,1900,9999);const months=Array.from({length:12},(_,k)=>({month:String(year)+'-'+String(k+1).padStart(2,'0'),invoices:0,invoicedCents:0,receivedCents:0}));
+ for(const i of data.invoices){if(Number(i.date.slice(0,4))===year){const m=months[Number(i.date.slice(5,7))-1];m.invoices++;m.invoicedCents+=total(i)}for(const p of i.payments)if(Number(p.date.slice(0,4))===year)months[Number(p.date.slice(5,7))-1].receivedCents+=p.cents}
+ return {year,months,invoices:months.reduce((n,m)=>n+m.invoices,0),invoicedCents:months.reduce((n,m)=>n+m.invoicedCents,0),receivedCents:months.reduce((n,m)=>n+m.receivedCents,0)}}
+function yearCsv(data,year){const s=yearSummary(data,year),rows=[['Mois','Factures','Facturé HT EUR','Encaissé HT EUR'],...s.months.map(m=>[m.month,m.invoices,(m.invoicedCents/100).toFixed(2),(m.receivedCents/100).toFixed(2)]),['Total '+year,s.invoices,(s.invoicedCents/100).toFixed(2),(s.receivedCents/100).toFixed(2)]];return '\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')}
+// Totaux d'une liste de documents (déjà filtrée) : total HT, et pour des factures encaissé et reste dû.
+function listTotals(list){return {count:list.length,totalCents:list.reduce((n,d)=>n+total(d),0),paidCents:list.reduce((n,d)=>n+(d.payments?paid(d):0),0),balanceCents:list.reduce((n,d)=>n+(d.payments?balance(d):0),0)}}
+// Recherche globale : clients, devis, factures et abonnements qui contiennent le texte (5 résultats par famille).
+function search(data,query,limit=5){const needle=String(query??'').trim().toLocaleLowerCase('fr');if(needle.length<2)return {clients:[],quotes:[],invoices:[],subscriptions:[],total:0};const has=value=>String(value||'').toLocaleLowerCase('fr').includes(needle),doc=d=>has(d.ref)||has(d.customer.name)||d.lines.some(l=>has(l.description))||has(d.note),nameOf=s=>data.clients.find(c=>c.id===s.client)?.name||'';
+ const all={clients:data.clients.filter(c=>has(c.name)||has(c.email)||has(c.phone)||has(c.address)),quotes:data.quotes.filter(doc),invoices:data.invoices.filter(doc),subscriptions:(data.subscriptions||[]).filter(s=>has(nameOf(s))||has(PLANS[s.plan])||s.software.some(x=>has(x.name)))};
+ return {clients:all.clients.slice(0,limit),quotes:sortDocs(all.quotes,'recent').slice(0,limit),invoices:sortDocs(all.invoices,'recent').slice(0,limit),subscriptions:all.subscriptions.slice(0,limit),total:all.clients.length+all.quotes.length+all.invoices.length+all.subscriptions.length}}
 // ---- Catalogue de prestations : libellés et prix réutilisables dans les devis ----
 function service(s){if(!s||typeof s!=='object'||Array.isArray(s))fail('Prestation invalide.');return {id:id(s.id),name:text(s.name,220),unitCents:integer(s.unitCents,1)}}
 function addService(data,{name,unitCents}){const s=service({id:nextId(data,'p'),name,unitCents});if(data.services.length>=500)fail('Catalogue limité à 500 prestations.');if(data.services.some(x=>x.name.toLocaleLowerCase('fr')===s.name.toLocaleLowerCase('fr')))fail('Cette prestation existe déjà.');data.services.push(s);return s}
@@ -175,5 +225,5 @@ function quotesCsv(data){const state=q=>q.invoiceId?'facturé':q.status;const ro
 function clientsCsv(data){const rows=[['Nom','Email','Téléphone','Adresse','Factures','Facturé HT EUR','Encaissé HT EUR','Reste dû HT EUR'],...data.clients.map(c=>{const inv=data.invoices.filter(i=>i.client===c.id),sum=f=>(inv.reduce((n,i)=>n+f(i),0)/100).toFixed(2);return [c.name,c.email,c.phone||'',(c.address||'').replace(/\s*\n\s*/g,', '),inv.length,sum(total),sum(paid),sum(balance)]})];return '\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')}
 function csvCell(v){let s=String(v??'');if(/^[\s]*[=+@\-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function csv(data){const rows=[['Référence','Client','Date','Échéance','HT EUR','Réglé EUR','Solde EUR','État'],...data.invoices.map(i=>[i.ref,i.customer.name,i.date,i.dueDate,(total(i)/100).toFixed(2),(paid(i)/100).toFixed(2),(balance(i)/100).toFixed(2),invoiceState(i)])];return '\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')}
-const api={KEY,initial,cents,normalize,SORTS,sortDocs,addService,removeService,setGoal,monthProgress,dueSoon,quoteStats,importClients,quotesCsv,clientsCsv,subtotal,createQuote,quoteExpired,settle,clientSummary,topClients,total,paid,balance,invoiceState,nextId,convert,payment,csv,PLANS,PAYMENT_DAYS,addMonths,addDays,subscriptionCents,monthlyCents,periodMonths,periodDate,duePeriods,nextRenewal,mrr,setCompany,updateClient,updateQuote,removeQuote,duplicateQuote,removePayment,monthlyReceipts,subscriptionsCsv,overdue,reminderText,upcomingRenewals,COMPANY_FIELDS,createSubscription,cancelSubscription,removeSubscription,billSubscription};root.BusinessModel=api;if(typeof module!=='undefined')module.exports=api;
+const api={KEY,initial,cents,normalize,METHODS,setDueDate,clientTags,receiptsByMethod,forecast,inactiveClients,paginate,addTask,toggleTask,removeTask,clearDoneTasks,pendingTasks,quoteMessage,statement,yearsAvailable,yearSummary,yearCsv,listTotals,search,SORTS,sortDocs,addService,removeService,setGoal,monthProgress,dueSoon,quoteStats,importClients,quotesCsv,clientsCsv,subtotal,createQuote,quoteExpired,settle,clientSummary,topClients,total,paid,balance,invoiceState,nextId,convert,payment,csv,PLANS,PAYMENT_DAYS,addMonths,addDays,subscriptionCents,monthlyCents,periodMonths,periodDate,duePeriods,nextRenewal,mrr,setCompany,updateClient,updateQuote,removeQuote,duplicateQuote,removePayment,monthlyReceipts,subscriptionsCsv,overdue,reminderText,upcomingRenewals,COMPANY_FIELDS,createSubscription,cancelSubscription,removeSubscription,billSubscription};root.BusinessModel=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

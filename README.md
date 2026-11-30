@@ -60,6 +60,21 @@ La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
 - **Indicateurs** : part des devis transformés parmi les devis tranchés, délai moyen entre facture et solde.
 - **Import de clients** : liste collée « Nom ; Email », doublons et lignes incomplètes signalés.
 - **Exports** : devis et clients en CSV.
+- **Tâches** : rappels à faire avec échéance et client facultatifs ; les tâches en retard ou du jour apparaissent sur la Vue générale.
+- **Bilan annuel** : par mois, factures émises, montant facturé (date de facture) et encaissé (date de règlement) ; export CSV.
+- **Relevé de compte** : depuis la fiche client, relevé imprimable des factures et règlements avec solde cumulé.
+- **Message d’envoi** : texte à copier pour accompagner un devis ; un brouillon passe alors à « envoyé ». Rien n’est envoyé par l’application.
+- **Filtre par mois et totaux** : devis et factures d’un mois donné, avec le total de la liste affichée (et pour les factures l’encaissé et le reste dû).
+- **Recherche** : sur la Vue générale, recherche dans les clients, devis, factures et abonnements.
+- **Rappel de sauvegarde** : la Vue générale signale l’absence de sauvegarde exportée depuis plus de 7 jours. La date du dernier export est gardée dans une clé séparée (`warlike-business-last-export-v1`), hors des données métier.
+
+- **Mode de règlement** : virement, carte, chèque, espèces, prélèvement ou autre, facultatif à chaque règlement ; le Bilan annuel répartit l’encaissé par mode.
+- **Reporter l’échéance** d’une facture non soldée (jamais avant la date de la facture).
+- **Étiquette client** facultative (prospect, studio, école…) avec filtre dans le répertoire.
+- **Nouveau devis depuis la fiche client**, client déjà choisi.
+- **Prévision d’encaissement sur 4 semaines** : soldes des factures à leur échéance et échéances d’abonnement. C’est une estimation.
+- **Clients à relancer** : déjà facturés, sans facture depuis plus de 90 jours et sans abonnement actif.
+- **Pagination** des clients, devis et factures par 25 ; les totaux portent sur toute la liste filtrée.
 
 ## Exécuter et vérifier
 
@@ -71,7 +86,7 @@ node --check app.js
 node --check model.js
 node --check offers.js
 node --check tarifs.js
-node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs tests/batch-services-sort-goal.test.mjs
+node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs tests/batch-services-sort-goal.test.mjs tests/batch-tasks-year-statement.test.mjs tests/batch-payments-tags-forecast.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 

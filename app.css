@@ -9,3 +9,6 @@ body{font-size:16px}.small,.table th,.footer{font-size:14px}.pill{font-size:14px
 .quote-extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px;margin-top:10px}.pill-warn{background:#5a3a1c;color:#ffd9a8}
 .goal-track{height:14px;border-radius:7px;background:#0e1422;border:1px solid #2a364d;overflow:hidden;margin:10px 0}.goal-fill{display:block;height:100%;background:#7958e8;min-width:2px}.service-pick{min-width:240px;flex:1}
 .field[hidden]{display:none}
+.list-total{margin:12px 0 0;font-weight:600;font-variant-numeric:tabular-nums}.bar-soft{background:#4a3f86;margin-bottom:3px}.small-button{padding:4px 10px;font-size:13px;margin-left:8px}#global-results ul{margin:6px 0 12px;padding-left:20px;line-height:1.7}#global-results h3{margin:12px 0 4px}
+
+.pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.pager span{color:var(--muted,#9aa4b8);font-size:.9rem}
