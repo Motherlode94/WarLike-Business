@@ -16,7 +16,7 @@ const open=!!(O.checkoutUrl('suite')||O.checkoutUrl('suiteYear')||O.checkoutUrl(
 $('sales-status').textContent=open?'Les abonnements sont ouverts. Le paiement se fait sur une page sécurisée externe.':'Les abonnements ne sont pas encore ouverts : cette page présente les offres à venir, aucun paiement n’est possible pour le moment.';
 function action(id,plan,label){
  const el=$(id),url=O.checkoutUrl(plan);
- if(url){el.href=url;el.rel='noopener';el.textContent=label;el.removeAttribute('aria-disabled')}
+ if(url){el.href=url;el.rel="noopener noreferrer";el.textContent=label;el.removeAttribute('aria-disabled')}
  else{el.removeAttribute('href');el.setAttribute('aria-disabled','true');el.textContent=id==='suite-year-action'?'À l’année · bientôt':id==='suite-action'?'Au mois · bientôt':'Bientôt disponible'}
 }
 action('suite-action','suite','S’abonner au mois');

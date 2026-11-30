@@ -13,4 +13,5 @@ assert.match(html,/data-view="subscriptions"/);assert.ok(html.indexOf('./offers.
 assert.match(html,/data-view="company"/);
 assert.match(html,/data-view="services"/);assert.match(html,/id="sort"/);
 assert.match(html,/data-view="tasks"/);assert.match(html,/data-view="year"/);
+assert.ok(existsSync('vault.js')&&existsSync('_headers'));assert.match(html,/Content-Security-Policy/);
 console.log('Smoke statique OK (ne remplace pas les tests navigateur et API).');

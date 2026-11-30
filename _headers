@@ -1,0 +1,13 @@
+# En-têtes de sécurité servis par Cloudflare Pages pour toutes les pages.
+# La même politique de contenu est reprise en <meta> dans index.html et tarifs.html,
+# pour rester protégée si le site est servi ailleurs ; garder les deux identiques
+# (tests/security.test.mjs le vérifie). frame-ancestors n'existe qu'en en-tête.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
