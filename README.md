@@ -76,9 +76,19 @@ La vue **Abonnements** relie l’application aux deux formules de `offers.js` :
 - **Clients à relancer** : déjà facturés, sans facture depuis plus de 90 jours et sans abonnement actif.
 - **Pagination** des clients, devis et factures par 25 ; les totaux portent sur toute la liste filtrée.
 
+## Sécurité
+
+- **Sauvegarde chiffrée (facultative)** : dans Sauvegardes et exports, un mot de passe d’au moins 10 caractères chiffre la sauvegarde JSON sur l’appareil avant son enregistrement (`vault.js` : PBKDF2-SHA256 à 600 000 itérations, AES-256-GCM, sel et vecteur aléatoires à chaque export). Le mot de passe n’est ni envoyé ni conservé : **perdu, la sauvegarde est irrécupérable**. À la restauration, une sauvegarde chiffrée demande son mot de passe, puis passe par la même validation qu’une sauvegarde en clair. Sans mot de passe, l’export reste en clair comme avant. Les exports CSV et les données brutes ne sont jamais chiffrés, et les données restent en clair dans le `localStorage` du navigateur.
+- **Politique de contenu stricte** : scripts et styles de la même origine uniquement, aucun script ni style en ligne, aucune connexion réseau, aucun formulaire envoyé, page non intégrable dans un cadre. Elle est servie par `_headers` (Cloudflare Pages) et reprise en `<meta>` dans les deux pages ; les deux doivent rester identiques.
+- **Autres en-têtes** (`_headers`) : `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` sans capteur ni paiement, isolation d’origine, HSTS.
+- **Autre onglet** : une modification faite ailleurs est signalée immédiatement, en plus du blocage de l’écriture périmée.
+- **CI** : actions GitHub épinglées à un commit, jeton en lecture seule et non conservé après le checkout.
+
+Limites : ce chiffrement protège le fichier exporté, pas l’appareil. Quiconque a accès à la session du navigateur lit les données locales. Il n’y a toujours ni compte ni serveur.
+
 ## Exécuter et vérifier
 
-Servir la racine du dépôt avec un serveur HTTP statique ou Cloudflare Pages, sans compilation. `index.html` charge `app.css`, `model.js` et `app.js` depuis la même origine. Pas de dépendance distante.
+Servir la racine du dépôt avec un serveur HTTP statique ou Cloudflare Pages, sans compilation. `index.html` charge `app.css`, `model.js`, `vault.js`, `offers.js` et `app.js` depuis la même origine. Pas de dépendance distante.
 
 ```sh
 node tests/smoke.mjs
@@ -86,7 +96,8 @@ node --check app.js
 node --check model.js
 node --check offers.js
 node --check tarifs.js
-node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs tests/batch-services-sort-goal.test.mjs tests/batch-tasks-year-statement.test.mjs tests/batch-payments-tags-forecast.test.mjs
+node --check vault.js
+node --test tests/model.test.mjs tests/offers.test.mjs tests/subscriptions.test.mjs tests/follow-up.test.mjs tests/corrections.test.mjs tests/batch-quotes-clients.test.mjs tests/batch-services-sort-goal.test.mjs tests/batch-tasks-year-statement.test.mjs tests/batch-payments-tags-forecast.test.mjs tests/security.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
@@ -94,6 +105,6 @@ Essais navigateur réalisés : création d’un devis, conversion, règlement pa
 
 ## Périmètre actuel
 
-Données dans `localStorage`, non synchronisées. Les sauvegardes JSON contiennent des coordonnées et ne sont pas chiffrées. Aucun compte, rôle serveur, paiement bancaire, envoi d’email ou archivage distant. Les documents sont des **démonstrations sans valeur fiscale**, tous les montants restent HT et aucune TVA n’est calculée. Quantités entières seulement. Les références locales ne constituent pas une numérotation fiscale garantie.
+Données dans `localStorage`, non synchronisées. Les sauvegardes JSON contiennent des coordonnées ; elles ne sont chiffrées que si un mot de passe est saisi à l’export. Aucun compte, rôle serveur, paiement bancaire, envoi d’email ou archivage distant. Les documents sont des **démonstrations sans valeur fiscale**, tous les montants restent HT et aucune TVA n’est calculée. Quantités entières seulement. Les références locales ne constituent pas une numérotation fiscale garantie.
 
 Les migrations SQL préparent une intégration future, elles ne sont pas appliquées automatiquement à une base de production. La connexion Keys/Server, les entreprises et l’émission de documents commerciaux opérationnels restent à réaliser selon [le plan d’intégration](docs/INTEGRATION.md).
