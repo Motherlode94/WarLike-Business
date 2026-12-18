@@ -108,3 +108,7 @@ Essais navigateur réalisés : création d’un devis, conversion, règlement pa
 Données dans `localStorage`, non synchronisées. Les sauvegardes JSON contiennent des coordonnées ; elles ne sont chiffrées que si un mot de passe est saisi à l’export. Aucun compte, rôle serveur, paiement bancaire, envoi d’email ou archivage distant. Les documents sont des **démonstrations sans valeur fiscale**, tous les montants restent HT et aucune TVA n’est calculée. Quantités entières seulement. Les références locales ne constituent pas une numérotation fiscale garantie.
 
 Les migrations SQL préparent une intégration future, elles ne sont pas appliquées automatiquement à une base de production. La connexion Keys/Server, les entreprises et l’émission de documents commerciaux opérationnels restent à réaliser selon [le plan d’intégration](docs/INTEGRATION.md).
+
+## Version et règles
+
+Version 0.1.0, déclarée dans `package.json` ; `npm test` lance les tests unitaires et le test de fumée. Les règles du dépôt sont dans `AGENTS.md`.
