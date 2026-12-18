@@ -1,0 +1,8 @@
+{
+  "name": "warlike-business",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs && node tests/smoke.mjs"
+  }
+}
